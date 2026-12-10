@@ -43,7 +43,7 @@ h1{font-size:clamp(32px,6vw,48px);line-height:1.1;letter-spacing:-.02em;margin:0
 <header class="top"><div class="in">
 <div><h1>moodleの締切を、ホーム画面に。</h1>
 <p class="lead">次の締切まであと何時間かと、近い順の課題をウィジェットで表示します。設定は10分ほど、1回だけです。</p>
-<ul class="tags"><li>無料</li><li>iPhone・iPad</li><li>パスワード不要</li><li>自動で更新</li></ul></div>
+<ul class="tags"><li>無料</li><li>iPhone・iPad</li><li>パスワード不要</li><li>自動で更新</li><li>タップでmoodleへ</li></ul></div>
 <div><div class="home"><div class="wg">
 <p class="l">次の締切まで</p><p class="n">19<span>時間</span></p>
 <p class="t">第10回 授業の感想</p><p class="d">12/11(金) 23:55　マーケティング論</p>
@@ -118,7 +118,7 @@ footer{border-top:1.5px solid var(--line);padding:22px 0 40px;font-size:14px;col
 <ol><li>ホーム画面の何もないところを長押しし、左上の「編集」→「ウィジェットを追加」</li>
 <li>「Scriptable」を選び、好きな大きさを選んで置く</li>
 <li>置いたウィジェットを長押し →「ウィジェットを編集」→ Scriptで「課題しめきり」を選ぶ</li></ol>
-<p class="note">小は次の締切だけ、中はさらに2件、大は7件まで出ます。ロック画面のウィジェットにも置けます。</p>
+<p class="note">小は次の締切だけ、中はさらに2件、大は7件まで出ます。ウィジェットをタップするとmoodleが開きます。ロック画面のウィジェットにも置けます。</p>
 </div></section>
 
 <h2>よくある質問</h2>
@@ -137,7 +137,7 @@ footer{border-top:1.5px solid var(--line);padding:22px 0 40px;font-size:14px;col
 // このURLは自分専用の鍵のようなものなので、人に見せないでください。
 const ICS_URL = "ここにURLを貼る"
 
-// ウィジェットをタップしたときに開くページ(空ならScriptableが開きます)
+// ウィジェットをタップしたときに開くページ(空ならmoodleのダッシュボードを自動で開きます)
 const TAP_URL = ""
 
 // ---- ここから下は変えなくて大丈夫です ----
@@ -212,6 +212,16 @@ async function load() {
   return { text, stale }
 }
 
+// タップ先: カレンダーURLと同じサーバーのダッシュボード(/my/)
+function tapUrl() {
+  if (/^https:\/\//i.test(TAP_URL.trim())) return TAP_URL.trim()
+  const m = ICS_URL.trim().match(/^(?:https?|webcal):\/\/([^\/?#\s]+)(\/[^?#\s]*)?/i)
+  if (!m) return null
+  const p = (m[2] || "").match(/^(.*)\/calendar\/export_execute\.php$/i)
+  const base = p ? p[1] : ""
+  return `https://${m[1]}${base}/my/`
+}
+
 function txt(stack, s, size, color, bold, lines) {
   const t = stack.addText(s)
   t.font = bold ? Font.boldSystemFont(size) : Font.systemFont(size)
@@ -224,7 +234,8 @@ function build(tasks, msg, stale, fam) {
   const now = Date.now()
   const w = new ListWidget()
   w.refreshAfterDate = new Date(now + 15 * 60000)
-  if (TAP_URL) w.url = TAP_URL
+  const tap = tapUrl()
+  if (tap) w.url = tap
   const next = tasks[0]
   const acc = fam.startsWith("accessory")
 

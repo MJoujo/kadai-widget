@@ -3,7 +3,7 @@
 // このURLは自分専用の鍵のようなものなので、人に見せないでください。
 const ICS_URL = "ここにURLを貼る"
 
-// ウィジェットをタップしたときに開くページ(空ならScriptableが開きます)
+// ウィジェットをタップしたときに開くページ(空ならmoodleのダッシュボードを自動で開きます)
 const TAP_URL = ""
 
 // ---- ここから下は変えなくて大丈夫です ----
@@ -78,6 +78,16 @@ async function load() {
   return { text, stale }
 }
 
+// タップ先: カレンダーURLと同じサーバーのダッシュボード(/my/)
+function tapUrl() {
+  if (/^https:\/\//i.test(TAP_URL.trim())) return TAP_URL.trim()
+  const m = ICS_URL.trim().match(/^(?:https?|webcal):\/\/([^\/?#\s]+)(\/[^?#\s]*)?/i)
+  if (!m) return null
+  const p = (m[2] || "").match(/^(.*)\/calendar\/export_execute\.php$/i)
+  const base = p ? p[1] : ""
+  return `https://${m[1]}${base}/my/`
+}
+
 function txt(stack, s, size, color, bold, lines) {
   const t = stack.addText(s)
   t.font = bold ? Font.boldSystemFont(size) : Font.systemFont(size)
@@ -90,7 +100,8 @@ function build(tasks, msg, stale, fam) {
   const now = Date.now()
   const w = new ListWidget()
   w.refreshAfterDate = new Date(now + 15 * 60000)
-  if (TAP_URL) w.url = TAP_URL
+  const tap = tapUrl()
+  if (tap) w.url = tap
   const next = tasks[0]
   const acc = fam.startsWith("accessory")
 
