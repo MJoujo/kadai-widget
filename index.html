@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>課題しめきりウィジェット</title>
+<meta name="claude:search" content="moodleの課題の締切をiPhoneやiPadのホーム画面にウィジェットで表示するための手順ページ。無料アプリScriptableを使い、moodleのカレンダーURLを入れるとスクリプトが完成してコピーできる。黄色いウィジェットの見本と、5つの手順、よくある質問がある。課題管理、締切リマインダー、ホーム画面ウィジェットの作り方。">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700;900&display=swap">
+<style>
+/* VOICE everyday: 友達に回す、わかりやすい手引き
+   IDEA 図書館の返却期限票。黄色い票と朱の日付印
+   PICTURE ホーム画面に置いたウィジェットの実物大見本
+   COLOUR 黄 #ffd43b、白、墨、朱 #c52416
+   TYPE Zen Kaku Gothic New
+   LAYOUT 黄色の帯に題とウィジェット見本、下に手順を1列で */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#191711);--ink:light-dark(#1d1a12,#f5f0e0);--sub:light-dark(#5f5947,#c3baa0);--line:light-dark(#e2dbc4,#3d382b);--y:#ffd43b;--yk:#1d1a12;--red:light-dark(#c52416,#ff8f7d);--pale:light-dark(#fff8dc,#262114)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.7 "Zen Kaku Gothic New","Hiragino Sans",sans-serif;overflow-x:clip}
+.in{max-width:900px;margin:auto;padding-inline:max(18px,env(safe-area-inset-left,0px))}
+a{color:inherit;text-underline-offset:3px}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+.top{background:var(--y);color:var(--yk);padding:34px 0 40px}
+.top .in{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:34px;align-items:center}
+h1{font-size:clamp(32px,6vw,48px);line-height:1.1;letter-spacing:-.02em;margin:0;font-weight:900;text-wrap:balance}
+.lead{font-size:17px;margin:14px 0 0}
+.tags{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 0;padding:0;list-style:none}
+.tags li{border:1.5px solid var(--yk);border-radius:20px;padding:2px 12px;font-size:14px;font-weight:700}
+.home{background:linear-gradient(150deg,#3b5bd6,#2fb9b0);border-radius:26px;padding:22px;box-shadow:0 18px 40px #0003}
+.wg{background:#ffd43b;color:#1d1a12;border-radius:22px;padding:16px 18px 14px;box-shadow:0 4px 0 #0002}
+.wg .l{font-size:12px;font-weight:700;color:#5f5947;margin:0}
+.wg .n{font-size:44px;font-weight:900;line-height:1;color:#c52416;margin:2px 0 0}.wg .n span{font-size:17px;margin-left:3px}
+.wg .t{font-weight:900;font-size:16px;margin:6px 0 0;line-height:1.3}
+.wg .d{font-size:12.5px;color:#5f5947;margin:2px 0 10px}
+.wg .r{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;border-top:1px solid #0002;padding-top:6px;margin-top:6px}
+.wg .r b{white-space:nowrap}.wg .r span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wg .f{font-size:11px;color:#5f5947;margin:10px 0 0}
+.icons{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:20px}.icons i{aspect-ratio:1;border-radius:22%;background:#ffffff55}
+.cap{font-size:13px;margin:10px 0 0;color:var(--yk)}
+@media(max-width:700px){.top .in{grid-template-columns:minmax(0,1fr)}.home{max-width:420px}}
+</style>
+<header class="top"><div class="in">
+<div><h1>moodleの締切を、ホーム画面に。</h1>
+<p class="lead">次の締切まであと何時間かと、近い順の課題をウィジェットで表示します。設定は10分ほど、1回だけです。</p>
+<ul class="tags"><li>無料</li><li>iPhone・iPad</li><li>パスワード不要</li><li>自動で更新</li></ul></div>
+<div><div class="home"><div class="wg">
+<p class="l">次の締切まで</p><p class="n">19<span>時間</span></p>
+<p class="t">第10回 授業の感想</p><p class="d">12/11(金) 23:55　マーケティング論</p>
+<div class="r"><span>中間レポート</span><b>あと3日</b></div>
+<div class="r"><span>小テスト 第8回</span><b>あと5日</b></div>
+<p class="f">更新 14:50</p></div>
+<div class="icons"><i></i><i></i><i></i><i></i></div></div>
+<p class="cap">見本です（中サイズ）。24時間を切ると赤くなります。</p></div>
+</div></header>
+<style>
+main{padding:12px 0 60px}
+h2{font-size:clamp(24px,4vw,30px);line-height:1.2;margin:46px 0 14px;font-weight:900}
+.step{display:grid;grid-template-columns:52px minmax(0,1fr);gap:16px;padding:26px 0;border-top:1.5px solid var(--line)}
+.no{width:48px;height:48px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-weight:900;font-size:22px}
+h3{font-size:20px;margin:6px 0 8px;line-height:1.35}
+.step p{margin:0 0 10px}.step ol,.step ul{margin:0 0 10px;padding-left:1.3em}.step li{margin-bottom:4px}
+.note{background:var(--pale);border-left:4px solid var(--y);padding:10px 14px;font-size:15px;margin:10px 0 0}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:8px 20px;border-radius:8px;border:0;background:var(--red);color:var(--bg);font-weight:900;text-decoration:none;cursor:pointer}
+.btn[disabled]{opacity:.45;cursor:default}
+.btn2{background:none;color:var(--ink);border:1.5px solid var(--ink)}
+.gen{border:2px solid var(--ink);border-radius:10px;padding:16px;margin-top:6px}
+.gen label{display:block;font-weight:900;margin-bottom:6px}
+.gen input{width:100%;min-height:50px;font-size:16px;padding:10px 12px;border:1.5px solid var(--sub);border-radius:8px;background:var(--bg)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+#msg{font-size:15px;font-weight:700;margin:10px 0 0;min-height:1.5em}#msg.ng{color:var(--red)}
+details{margin-top:12px}summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+textarea{width:100%;height:220px;font:13px/1.5 ui-monospace,Menlo,monospace;padding:10px;border:1.5px solid var(--line);border-radius:8px;background:var(--pale);color:var(--ink)}
+kbd{font:inherit;font-weight:700;border:1px solid var(--sub);border-radius:5px;padding:0 6px;white-space:nowrap}
+.faq dt{font-weight:900;margin-top:18px}.faq dd{margin:4px 0 0}
+footer{border-top:1.5px solid var(--line);padding:22px 0 40px;font-size:14px;color:var(--sub)}
+@media(max-width:520px){.step{grid-template-columns:minmax(0,1fr);gap:8px}.no{width:40px;height:40px;font-size:19px}}
+</style>
+<main class="in">
+<h2>設定の手順</h2>
+
+<section class="step"><div class="no">1</div><div>
+<h3>Scriptableを入れる</h3>
+<p>ウィジェットを自分で作れる無料アプリです。App Storeで「Scriptable」と検索して入れてください。</p>
+<a class="btn btn2" href="https://scriptable.app">Scriptableの公式サイト</a>
+</div></section>
+
+<section class="step"><div class="no">2</div><div>
+<h3>moodleのカレンダーURLをコピーする</h3>
+<ol><li>Safariでmoodleにログインし、メニューから「カレンダー」を開く</li>
+<li>一番下の「カレンダーをエクスポートする」を押す</li>
+<li>「すべてのイベント」と、一番長い期間を選ぶ</li>
+<li>「カレンダーURLを取得する」を押し、出てきたURLをコピーする</li></ol>
+<p class="note">このURLは自分専用の鍵のようなものです。人に送ったり、SNSに載せたりしないでください。</p>
+</div></section>
+
+<section class="step"><div class="no">3</div><div>
+<h3>URLを入れて、スクリプトをコピーする</h3>
+<p>入れたURLはこのページの中だけで使われ、どこにも送られません。</p>
+<form class="gen" id="gen"><label for="url">moodleのカレンダーURL</label>
+<input id="url" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://… をここに貼る">
+<div class="row"><button class="btn" id="copy" type="submit" disabled>スクリプトをコピー</button></div>
+<p id="msg" role="status"></p>
+<details><summary>うまくコピーできないとき</summary><p>下の枠を長押しして「すべてを選択」→「コピー」してください。</p><textarea id="code" readonly aria-label="スクリプト"></textarea></details>
+</form>
+</div></section>
+
+<section class="step"><div class="no">4</div><div>
+<h3>Scriptableに貼って実行する</h3>
+<ol><li>Scriptableを開き、右上の <kbd>＋</kbd> を押す</li>
+<li>何もない画面を長押しして「ペースト」</li>
+<li>上の題名を押して「課題しめきり」に変える</li>
+<li>右下の <kbd>▶</kbd> を押す。締切の入ったウィジェットの見本が出れば成功</li></ol>
+</div></section>
+
+<section class="step"><div class="no">5</div><div>
+<h3>ホーム画面に置く</h3>
+<ol><li>ホーム画面の何もないところを長押しし、左上の「編集」→「ウィジェットを追加」</li>
+<li>「Scriptable」を選び、好きな大きさを選んで置く</li>
+<li>置いたウィジェットを長押し →「ウィジェットを編集」→ Scriptで「課題しめきり」を選ぶ</li></ol>
+<p class="note">小は次の締切だけ、中はさらに2件、大は7件まで出ます。ロック画面のウィジェットにも置けます。</p>
+</div></section>
+
+<h2>よくある質問</h2>
+<dl class="faq">
+<dt>「スクリプトの先頭にURLを貼ってください」と出る</dt><dd>URLが入っていません。手順3からやり直し、新しくコピーしたスクリプトで置き換えてください。</dd>
+<dt>「読み込めませんでした」と出る</dt><dd>URLが途中で切れているか、通信ができていません。moodleでURLを取り直してみてください。</dd>
+<dt>出した課題が消えない</dt><dd>moodleのカレンダーには提出したかどうかが入っていないため、締切が過ぎるまで表示されます。</dd>
+<dt>新しい課題がすぐ出てこない</dt><dd>ウィジェットの更新はiPhoneが決めるので、数十分から数時間遅れることがあります。タップしてScriptableを開くと更新されやすくなります。</dd>
+<dt>Androidでも使える？</dt><dd>ScriptableはiPhoneとiPad専用なので使えません。</dd>
+</dl>
+</main>
+<footer><div class="in">大学やmoodleの公式のものではありません。先生がmoodleで締切を設定していない課題は表示されません。</div></footer>
+<script type="text/plain" id="src">
+// 課題しめきりウィジェット(Scriptable用)
+// moodle+R の「カレンダーをエクスポートする」でコピーしたURLを、下の " " の間に貼ってください。
+// このURLは自分専用の鍵のようなものなので、人に見せないでください。
+const ICS_URL = "ここにURLを貼る"
+
+// ウィジェットをタップしたときに開くページ(空ならScriptableが開きます)
+const TAP_URL = ""
+
+// ---- ここから下は変えなくて大丈夫です ----
+
+const C = {
+  bg: Color.dynamic(new Color("#ffd43b"), new Color("#2b2300")),
+  ink: Color.dynamic(new Color("#1d1a12"), new Color("#f5f0e0")),
+  sub: Color.dynamic(new Color("#5f5947"), new Color("#c9bf9c")),
+  red: Color.dynamic(new Color("#c52416"), new Color("#ff8f7d")),
+}
+const fm = FileManager.local()
+const CACHE = fm.joinPath(fm.documentsDirectory(), "kadai-cache.ics")
+
+// --- parse start
+function unesc(s) {
+  return s.replace(/\\n/gi, " ").replace(/\\([,;\\])/g, "$1").trim()
+}
+function parseDate(v) {
+  const m = v.match(/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})?(Z)?)?/)
+  if (!m) return null
+  const [, y, mo, d, h, mi, s, z] = m
+  if (h === undefined) return new Date(+y, +mo - 1, +d, 23, 59) // 日付だけなら、その日の23:59
+  if (z) return new Date(Date.UTC(+y, +mo - 1, +d, +h, +mi, +(s || 0)))
+  return new Date(+y, +mo - 1, +d, +h, +mi, +(s || 0))
+}
+function cleanTitle(t) {
+  const c = t.replace(/(の)?提出期限(です)?$/, "").replace(/\s+is due$/i, "").replace(/^[「『](.*)[」』]$/, "$1").trim()
+  return c || t
+}
+function parseICS(text) {
+  const lines = text.replace(/\r\n?/g, "\n").replace(/\n[ \t]/g, "").split("\n")
+  const out = []
+  let ev = null
+  for (const line of lines) {
+    if (line === "BEGIN:VEVENT") { ev = {}; continue }
+    if (line === "END:VEVENT") { if (ev && ev.due) out.push(ev); ev = null; continue }
+    if (!ev) continue
+    const i = line.indexOf(":")
+    if (i < 0) continue
+    const name = line.slice(0, i).split(";")[0].toUpperCase()
+    const val = line.slice(i + 1)
+    if (name === "SUMMARY") ev.title = cleanTitle(unesc(val))
+    else if (name === "CATEGORIES") ev.course = unesc(val.split(/(?<!\\),/)[0])
+    else if (name === "DTSTART") ev.due = parseDate(val)
+  }
+  return out
+}
+// --- parse end
+
+function pad(n) { return String(n).padStart(2, "0") }
+function fmt(d) { return `${d.getMonth() + 1}/${d.getDate()}(${"日月火水木金土"[d.getDay()]}) ${pad(d.getHours())}:${pad(d.getMinutes())}` }
+function left(ms) {
+  const m = Math.floor(ms / 60000)
+  if (m < 60) return [m, "分"]
+  if (m < 2880) return [Math.floor(m / 60), "時間"]
+  return [Math.floor(m / 1440), "日"]
+}
+function leftText(ms) { const [n, u] = left(ms); return `あと${n}${u}` }
+
+async function load() {
+  let text = null, stale = false
+  if (/^(https?|webcal):/i.test(ICS_URL.trim())) {
+    try {
+      const r = new Request(ICS_URL.trim().replace(/^webcal:/i, "https:"))
+      r.timeoutInterval = 20
+      text = await r.loadString()
+      if (!text.includes("BEGIN:VCALENDAR")) throw new Error("not ics")
+      fm.writeString(CACHE, text)
+    } catch (e) { text = null }
+  }
+  if (!text && fm.fileExists(CACHE)) { text = fm.readString(CACHE); stale = true }
+  return { text, stale }
+}
+
+function txt(stack, s, size, color, bold, lines) {
+  const t = stack.addText(s)
+  t.font = bold ? Font.boldSystemFont(size) : Font.systemFont(size)
+  t.textColor = color
+  if (lines) t.lineLimit = lines
+  return t
+}
+
+function build(tasks, msg, stale, fam) {
+  const now = Date.now()
+  const w = new ListWidget()
+  w.refreshAfterDate = new Date(now + 15 * 60000)
+  if (TAP_URL) w.url = TAP_URL
+  const next = tasks[0]
+  const acc = fam.startsWith("accessory")
+
+  if (acc) {
+    if (!next) { txt(w, msg || "締切なし", 13, Color.white(), true, 2); return w }
+    const ms = next.due - now
+    if (fam === "accessoryInline") {
+      txt(w, `${next.title} ${leftText(ms)}`, 13, Color.white(), true, 1)
+    } else if (fam === "accessoryCircular") {
+      const [n, u] = left(ms)
+      w.addAccessoryWidgetBackground = true
+      const a = txt(w, String(n), 20, Color.white(), true, 1); a.centerAlignText()
+      const b = txt(w, u, 10, Color.white(), false, 1); b.centerAlignText()
+    } else {
+      txt(w, leftText(ms), 15, Color.white(), true, 1)
+      txt(w, next.title, 13, Color.white(), false, 1)
+      txt(w, fmt(next.due), 12, Color.white(), false, 1)
+    }
+    return w
+  }
+
+  w.backgroundColor = C.bg
+  w.setPadding(14, 14, 12, 14)
+  if (!next) {
+    txt(w, "課題しめきり", 12, C.sub, true)
+    w.addSpacer()
+    txt(w, msg || "これからの締切はありません", 15, C.ink, true, 3)
+    w.addSpacer()
+    return w
+  }
+
+  const ms = next.due - now
+  const hot = ms < 86400000
+  txt(w, "次の締切まで", 12, C.sub, true, 1)
+  const [n, u] = left(ms)
+  const big = w.addStack()
+  big.bottomAlignContent()
+  txt(big, String(n), fam === "small" ? 40 : 34, hot ? C.red : C.ink, true, 1)
+  big.addSpacer(2)
+  txt(big, u, 16, hot ? C.red : C.ink, true, 1)
+  txt(w, next.title, fam === "small" ? 14 : 15, C.ink, true, fam === "small" ? 2 : 1)
+  txt(w, [fmt(next.due), next.course].filter(Boolean).join("  "), 12, C.sub, false, 1)
+
+  const more = fam === "large" ? 7 : fam === "medium" ? 2 : 0
+  if (more) {
+    w.addSpacer(8)
+    for (const t of tasks.slice(1, 1 + more)) {
+      const r = w.addStack()
+      r.centerAlignContent()
+      const soon = t.due - now < 86400000
+      txt(r, t.title, 13, C.ink, false, 1)
+      r.addSpacer(6)
+      const d = txt(r, fam === "large" ? fmt(t.due) : leftText(t.due - now), 13, soon ? C.red : C.ink, true, 1)
+      d.rightAlignText()
+      if (fam === "large") w.addSpacer(4)
+    }
+  }
+  w.addSpacer()
+  const d = new Date()
+  txt(w, `${stale ? "オフライン・" : ""}更新 ${pad(d.getHours())}:${pad(d.getMinutes())}`, 11, C.sub, false, 1)
+  return w
+}
+
+const fam = config.widgetFamily || "medium"
+let tasks = [], msg = ""
+if (!/^(https?|webcal):/i.test(ICS_URL.trim())) {
+  msg = "スクリプトの先頭にmoodleのカレンダーURLを貼ってください"
+}
+const { text, stale } = msg ? { text: null, stale: false } : await load()
+if (text) {
+  const now = Date.now()
+  const seen = new Set()
+  tasks = parseICS(text)
+    .filter(t => t.due && t.due.getTime() > now)
+    .sort((a, b) => a.due - b.due)
+    .filter(t => { const k = t.title + t.due.getTime(); if (seen.has(k)) return false; seen.add(k); return true })
+} else if (!msg) {
+  msg = "締切を読み込めませんでした。URLと通信状態を確認してください"
+}
+
+const widget = build(tasks, msg, stale, fam)
+if (config.runsInWidget) {
+  Script.setWidget(widget)
+} else {
+  await widget.presentMedium()
+}
+Script.complete()
+</script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const src=$('src').textContent.replace(/^\n/,'');
+const ok=v=>/^(https?|webcal):\/\/\S+$/i.test(v);
+const build=v=>src.replace('"ここにURLを貼る"',JSON.stringify(v));
+function update(){
+  const v=$('url').value.trim(),good=ok(v);
+  $('copy').disabled=!good;
+  $('code').value=good?build(v):src;
+  $('msg').className=v&&!good?'ng':'';
+  $('msg').textContent=v&&!good?'https:// か webcal:// で始まるURLを貼ってください':'';
+}
+$('url').addEventListener('input',update);
+$('gen').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const v=$('url').value.trim();if(!ok(v))return;
+  const code=build(v);
+  try{await navigator.clipboard.writeText(code);$('msg').className='';$('msg').textContent='コピーしました。手順4に進んでください';}
+  catch{$('code').value=code;document.querySelector('details').open=true;$('msg').className='ng';$('msg').textContent='自動でコピーできませんでした。下の枠からコピーしてください';}
+});
+update();
+}
+</script></body></html>
