@@ -27,7 +27,7 @@ const PALETTE = [
 let courseIndex = {}
 function colorFor(t) {
   for (const k in COURSE_COLORS) {
-    if (k && (t.course === k || (t.title || "").includes(k))) return new Color(COURSE_COLORS[k])
+    if (k && (t.course === k || courseName(t) === k || (t.title || "").includes(k))) return new Color(COURSE_COLORS[k])
   }
   if (!t.course || !(t.course in courseIndex)) return C.sub
   const [l, d] = PALETTE[courseIndex[t.course] % PALETTE.length]
@@ -43,6 +43,14 @@ function bar(stack, color, h) {
 
 const fm = FileManager.local()
 const CACHE = fm.joinPath(fm.documentsDirectory(), "kadai-cache.ics")
+const STATE = fm.joinPath(fm.documentsDirectory(), "kadai-state.json")
+
+// 提出済みにした課題と、科目につけた名前を、このiPhoneに保存する
+let state = { done: {}, names: {} }
+try { if (fm.fileExists(STATE)) state = Object.assign(state, JSON.parse(fm.readString(STATE))) } catch (e) {}
+function saveState() { try { fm.writeString(STATE, JSON.stringify(state)) } catch (e) {} }
+const keyOf = t => t.title + "|" + t.due.getTime()
+const courseName = t => (t.course && state.names[t.course]) || t.course || ""
 
 // --- parse start
 function unesc(s) {
@@ -60,13 +68,17 @@ function cleanTitle(t) {
   const c = t.replace(/(の)?提出期限(です)?$/, "").replace(/\s+is due$/i, "").replace(/^[「『](.*)[」』]$/, "$1").trim()
   return c || t
 }
+// 小テストなどの「受験開始」は締切ではないので出さない
+function isOpening(t) {
+  return /(受験|提出|利用)?(開始|可能)(日時)?$|\sopens?$/i.test(t || "")
+}
 function parseICS(text) {
   const lines = text.replace(/\r\n?/g, "\n").replace(/\n[ \t]/g, "").split("\n")
   const out = []
   let ev = null
   for (const line of lines) {
     if (line === "BEGIN:VEVENT") { ev = {}; continue }
-    if (line === "END:VEVENT") { if (ev && ev.due) out.push(ev); ev = null; continue }
+    if (line === "END:VEVENT") { if (ev && ev.due && !isOpening(ev.title)) out.push(ev); ev = null; continue }
     if (!ev) continue
     const i = line.indexOf(":")
     if (i < 0) continue
@@ -178,7 +190,7 @@ function build(tasks, msg, stale, fam) {
     rb.borderWidth = 1.5
     rb.borderColor = C.ink
     rb.url = refreshUrl()
-    txt(rb, "↻ 今すぐ更新", 12, C.ink, true, 1)
+    txt(rb, "↻ 更新・提出済み", 12, C.ink, true, 1)
   }
   const [n, u] = left(ms)
   const big = w.addStack()
@@ -194,7 +206,7 @@ function build(tasks, msg, stale, fam) {
   txt(nd, fmt(next.due), 12, C.sub, false, 1)
   if (next.course && fam !== "small") {
     nd.addSpacer(8)
-    txt(nd, next.course, 12, colorFor(next), true, 1)
+    txt(nd, courseName(next), 12, colorFor(next), true, 1)
   }
 
   const more = fam === "large" ? 7 : fam === "medium" ? 2 : 0
@@ -232,16 +244,94 @@ if (text) {
   tasks = all
     .filter(t => t.due && t.due.getTime() > now)
     .sort((a, b) => a.due - b.due)
-    .filter(t => { const k = t.title + t.due.getTime(); if (seen.has(k)) return false; seen.add(k); return true })
+    .filter(t => { const k = keyOf(t); if (seen.has(k)) return false; seen.add(k); return true })
+  // 締切が過ぎた課題の「提出済み」の記録は消して、ファイルを小さく保つ
+  for (const k in state.done) { if (+k.split("|").pop() < now - 86400000) delete state.done[k] }
+  saveState()
 } else if (!msg) {
   msg = "締切を読み込めませんでした。URLと通信状態を確認してください"
 }
 
-const widget = build(tasks, msg, stale, fam)
+const openTasks = () => tasks.filter(t => !state.done[keyOf(t)])
+
 if (config.runsInWidget) {
-  Script.setWidget(widget)
+  Script.setWidget(build(openTasks(), msg, stale, fam))
 } else {
-  // アプリで開いたとき(「今すぐ更新」を押したときも)は、最新の内容を大きく表示する
-  await widget.presentLarge()
+  await showList()
 }
 Script.complete()
+
+// アプリで開いたとき(「更新・提出済み」を押したときも)の一覧。課題をタップして提出済みにできる
+async function showList() {
+  const table = new UITable()
+  table.showSeparators = true
+  const draw = () => {
+    table.removeAllRows()
+    const head = new UITableRow()
+    head.isHeader = true
+    head.height = 70
+    const d = new Date()
+    const h = head.addText("課題しめきり", msg || `${stale ? "オフライン・" : ""}更新 ${pad(d.getHours())}:${pad(d.getMinutes())}　課題をタップすると提出済みにできます`)
+    h.titleFont = Font.boldSystemFont(20)
+    h.subtitleColor = Color.gray()
+    table.addRow(head)
+    const now = Date.now()
+    const rows = [...openTasks(), ...tasks.filter(t => state.done[keyOf(t)])]
+    if (!rows.length && !msg) {
+      const r = new UITableRow()
+      r.addText("これからの締切はありません")
+      table.addRow(r)
+    }
+    for (const t of rows) {
+      const done = !!state.done[keyOf(t)]
+      const r = new UITableRow()
+      r.height = 68
+      r.dismissOnSelect = false
+      const mark = r.addText(done ? "✓" : "●")
+      mark.widthWeight = 8
+      mark.titleColor = done ? Color.gray() : colorFor(t)
+      const c = r.addText(t.title, [fmt(t.due), courseName(t)].filter(Boolean).join("　"))
+      c.widthWeight = 70
+      c.titleColor = done ? Color.gray() : Color.dynamic(Color.black(), Color.white())
+      c.subtitleColor = Color.gray()
+      const lt = r.addText(done ? "提出済み" : leftText(t.due - now))
+      lt.widthWeight = 22
+      lt.rightAligned()
+      lt.titleFont = Font.boldSystemFont(14)
+      lt.titleColor = done ? Color.gray() : (t.due - now < 86400000 ? C.red : Color.gray())
+      r.onSelect = () => { menu(t).then(draw).then(() => table.reload()) }
+      table.addRow(r)
+    }
+  }
+  draw()
+  await table.present(false)
+}
+
+async function menu(t) {
+  const k = keyOf(t)
+  const a = new Alert()
+  a.title = t.title
+  a.message = [fmt(t.due), courseName(t)].filter(Boolean).join("　")
+  a.addAction(state.done[k] ? "提出済みを取り消す" : "提出済みにする")
+  if (t.course) a.addAction("この科目に名前をつける")
+  a.addCancelAction("閉じる")
+  const i = await a.presentSheet()
+  if (i === 0) {
+    if (state.done[k]) delete state.done[k]
+    else state.done[k] = true
+    saveState()
+  } else if (i === 1 && t.course) {
+    const b = new Alert()
+    b.title = "科目名"
+    b.message = `「${t.course}」の代わりに表示する名前`
+    b.addTextField("例: マーケティング論", state.names[t.course] || "")
+    b.addAction("保存")
+    b.addCancelAction("やめる")
+    if (await b.presentAlert() === 0) {
+      const v = b.textFieldValue(0).trim()
+      if (v) state.names[t.course] = v
+      else delete state.names[t.course]
+      saveState()
+    }
+  }
+}
